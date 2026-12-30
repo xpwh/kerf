@@ -9,7 +9,12 @@
 
 <p align="center">Least code, whole result. A plugin for Claude Code, inspired by <a href="https://github.com/DietrichGebert/ponytail">Ponytail</a>.</p>
 
-<h1 align="center">BETA: results can be worse</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="media/beta-dark.svg">
+    <img src="media/beta.svg" width="520" alt="BETA: results can be worse">
+  </picture>
+</h1>
 
 Kerf tells Claude Code to write less code and still finish the whole job. That does not always work. It is new and barely proven. Use it only in projects with Git.
 
