@@ -71,7 +71,7 @@ What to know before trusting these numbers:
 - An earlier draft of 0.2 passed 35 of 39. In two of the four misses it noticed that a mailing would show every subscriber's address, and shipped it with a warning. The rule against that is new; all 39 sessions were then run again.
 - Two page checks were corrected after the runs. "Phone layout" searched the CSS for media queries and "focus style" for a focus rule. Both failed Ponytail pages that work fine. They now measure overflow at 390 px and accept the browser's own focus ring. This raised Ponytail from 29 to 35 and changed nothing for the others.
 - The other page checks search the HTML for expected parts. `pricing-page` was chosen because Ponytail was known to be weak there.
-- The judge is a model (Opus 5.6) and sees screenshots of the first screen state. Every pair was shown twice with the order swapped.
+- The judge is an AI model and sees screenshots of the first screen state. Every pair was shown twice with the order swapped.
 - Ponytail's task board was switched off and its state folder moved, so the runs could not touch the machine's own Claude data. Its rules were unchanged.
 - The stop check never had to step in during the 39 Kerf sessions. It was confirmed in a separate session.
 
