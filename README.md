@@ -9,11 +9,20 @@
 
 <p align="center">Least code, whole result. A plugin for Claude Code, inspired by <a href="https://github.com/DietrichGebert/ponytail">Ponytail</a>.</p>
 
-<h1 align="center">BETA: this can be seriously bad</h1>
+<h1 align="center">BETA: results can be worse</h1>
 
-> [!CAUTION]
-> **Kerf is an early beta. It can make your agent's work worse, break things or cost more than no plugin at all.**
-> Version 0.3 has not been measured, and Kerf has never been tested on macOS or Linux. Use it only in projects that are under version control, and check every change yourself.
+> [!WARNING]
+> **Kerf is an early beta. A disaster is unlikely, worse results are possible.** It consists of text rules and a few small scripts. Its hooks delete none of your files, send nothing over the network and give the agent no extra permissions.
+>
+> What can go wrong:
+>
+> - **Too little code.** The rules push for less. In a large, old project the agent may leave out something that was needed. Kerf was only tested on small tasks.
+> - **0.3 may be worse than 0.2.** Only 0.2 was measured. 0.3 loads the page rules only when your message sounds like a page or an app. If that fails and the agent does not read them itself, the page gets weaker.
+> - **False safety.** The stop check only sees whether some command succeeded after the last edit, not whether the code is right.
+> - **Flattering tests.** The author of Kerf picked the tasks and improved Kerf on 11 of the 13. On the two others both plugins passed everything. The judge preferred Kerf, Ponytail was faster.
+> - **macOS and Linux** are untested.
+>
+> Use it in projects under version control. Where real customer data is involved, check every change yourself, with or without Kerf.
 
 A kerf is the width a saw removes. Kerf tells the agent to keep the machinery small (layers, options, dependencies, files), the result complete (behaviour, content, design, error cases, security, accessibility) and the number of steps low.
 
