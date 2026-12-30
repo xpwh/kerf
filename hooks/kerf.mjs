@@ -1,0 +1,96 @@
+import { closeSync, fstatSync, openSync, readdirSync, readFileSync, readSync } from 'node:fs';
+import { basename, delimiter, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const ROOT = join(import.meta.dirname, '..');
+const EXT = '(?:[cm]?[jt]sx?|vue|svelte|astro|html?|css|scss|py|rb|php|go|rs|java|kt|swift|cs|c|cc|cpp|h|hpp|luau?|sh|ps1|sql|dart|ex|exs)';
+const CODE_FILE = new RegExp(`\\.${EXT}$`, 'i');
+// A shell command that writes a code file: `> a.js`, `tee a.js`, `sed -i … a.js`, `Set-Content a.js`.
+const SHELL_WRITE = new RegExp(`(?:>>?|\\btee\\b|\\bsed\\s+(?:-\\w+\\s+)*-i|\\b(?:Set|Add)-Content\\b|\\bOut-File\\b)[^\\n|;&]*?([\\w./\\\\:~-]+\\.${EXT})\\b`, 'gi');
+const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g;
+// Commands that never test anything. Everything else counts as a check: a missed reminder is cheaper than a wrong one.
+const INERT = /^(?:ls|cat|head|tail|less|grep|rg|find|fd|echo|printf|cd|pwd|pushd|popd|mkdir|cp|mv|rm|touch|chmod|sed|awk|tee|wc|sort|uniq|diff|tree|stat|file|which|sleep|true|export|set|git|gh|get-\w+|set-\w+|select-\w+|out-\w+|new-item|remove-item|copy-item|move-item|test-path|(?:npm|pnpm|yarn|bun) (?:i|install|add|ci|init)|pip3? install)\b/i;
+const CHECK_TOOL = /preview|screenshot|snapshot|browser|chrome|render|play|execute|eval|test|look|check/i;
+const TAIL_BYTES = 8 * 1024 * 1024;
+
+const runsSomething = (command) =>
+  command
+    .replace(HEREDOC, '$3\n')
+    .split(/&&|\|\||[;\n|]/)
+    .map((part) => part.trim().replace(/^(?:\w+=\S*\s+|[({!]\s*|(?:if|then|do|else|time)\s+)+/, ''))
+    .some((part) => part && !/^[#})'"]|^(?:fi|done|esac|for|while)\b/.test(part) && !INERT.test(part));
+
+/** Code files edited in the current turn with no successful check after the last edit. */
+export function uncheckedEdits(lines) {
+  let edited = new Set();
+  let checks = new Set();
+  for (const line of lines) {
+    let entry;
+    try { entry = JSON.parse(line); } catch { continue; }
+    const content = entry.message?.content;
+    if (entry.isSidechain || !content) continue;
+    if (entry.type === 'user') {
+      const results = Array.isArray(content) ? content.filter((block) => block.type === 'tool_result') : [];
+      if (!results.length && !entry.isMeta) { edited = new Set(); checks = new Set(); }
+      for (const result of results) if (checks.has(result.tool_use_id) && !result.is_error) edited = new Set();
+    }
+    if (entry.type !== 'assistant' || !Array.isArray(content)) continue;
+    for (const { type, id, name, input } of content) {
+      if (type !== 'tool_use') continue;
+      const file = input?.file_path ?? input?.notebook_path;
+      if (/^(?:Edit|MultiEdit|Write|NotebookEdit)$/.test(name)) {
+        if (CODE_FILE.test(file) || name === 'NotebookEdit') { edited.add(basename(file)); checks = new Set(); }
+      } else if (/^(?:Bash|PowerShell)$/.test(name)) {
+        const command = String(input?.command ?? '');
+        const written = [...command.replace(HEREDOC, '$3\n').matchAll(SHELL_WRITE)].map((match) => basename(match[1]));
+        if (written.length) checks = new Set();
+        for (const path of written) edited.add(path);
+        if (runsSomething(command)) checks.add(id);
+      } else if (name.startsWith('mcp__') && CHECK_TOOL.test(name)) checks.add(id);
+    }
+  }
+  return [...edited];
+}
+
+function lastLines(path) {
+  const fd = openSync(path, 'r');
+  try {
+    const { size } = fstatSync(fd);
+    const buffer = Buffer.alloc(Math.min(size, TAIL_BYTES));
+    readSync(fd, buffer, 0, buffer.length, size - buffer.length);
+    return buffer.toString('utf8').split('\n');
+  } finally { closeSync(fd); }
+}
+
+/** Which common programs exist, so no step is spent on finding out. The Store stubs in WindowsApps do not count. */
+export function programs(path = process.env.PATH ?? '') {
+  const found = new Set();
+  for (const dir of new Set(path.split(delimiter))) {
+    if (!dir || /WindowsApps/i.test(dir)) continue;
+    try { for (const file of readdirSync(dir)) found.add(file.toLowerCase().replace(/\.(?:exe|cmd|bat)$/, '')); } catch { /* PATH may name missing folders */ }
+  }
+  const known = ['python3', 'python', 'py', 'pytest', 'uv', 'node', 'npm', 'pnpm', 'bun', 'deno', 'go', 'cargo'];
+  const [here, missing] = [true, false].map((want) => known.filter((name) => found.has(name) === want).join(', '));
+  return `On PATH: ${here || 'none of these'}. Not on PATH: ${missing || 'none'}.`;
+}
+
+// The look tool lives in the plugin folder, so the rules name its real path.
+const rules = () => `${readFileSync(join(ROOT, 'AGENTS.md'), 'utf8').replace('<kerf>', ROOT.replaceAll('\\', '/'))}\n${programs()}\n`;
+
+function main(event) {
+  const emit = (additionalContext) =>
+    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext } }));
+  if (event !== 'Stop') return emit(rules());
+
+  const input = JSON.parse(readFileSync(0, 'utf8'));
+  if (input.stop_hook_active || input.permission_mode === 'plan' || input.background_tasks?.length) return;
+  const files = uncheckedEdits(lastLines(input.transcript_path));
+  if (!files.length) return;
+  const names = files.slice(0, 4).join(', ') + (files.length > 4 ? ` and ${files.length - 4} more` : '');
+  emit(`Kerf: no successful check ran after the last edit of ${names}. Run the narrowest one that would catch a mistake and fix what it finds. If none is possible here, say in one line what is unchecked.`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  // A broken hook must never hold up the session.
+  try { main(process.argv[2]); } catch (error) { console.error(`kerf: ${error.message}`); }
+}

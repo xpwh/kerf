@@ -1,0 +1,11 @@
+{
+  "name": "kerf",
+  "owner": { "name": "kerf" },
+  "plugins": [
+    {
+      "name": "kerf",
+      "source": "./",
+      "description": "Least code, whole result: small machinery, complete outcome, and a stop check for edits nobody ran."
+    }
+  ]
+}
