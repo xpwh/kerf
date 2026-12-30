@@ -12,17 +12,7 @@
 <h1 align="center">BETA: results can be worse</h1>
 
 > [!WARNING]
-> **Kerf is an early beta. A disaster is unlikely, worse results are possible.** It consists of text rules and a few small scripts. Its hooks delete none of your files, send nothing over the network and give the agent no extra permissions.
->
-> What can go wrong:
->
-> - **Too little code.** The rules push for less. In a large, old project the agent may leave out something that was needed. Kerf was only tested on small tasks.
-> - **0.3 may be worse than 0.2.** Only 0.2 was measured. 0.3 loads the page rules only when your message sounds like a page or an app. If that fails and the agent does not read them itself, the page gets weaker.
-> - **False safety.** The stop check only sees whether some command succeeded after the last edit, not whether the code is right.
-> - **Flattering tests.** The author of Kerf picked the tasks and improved Kerf on 11 of the 13. On the two others both plugins passed everything. The judge preferred Kerf, Ponytail was faster.
-> - **macOS and Linux** are untested.
->
-> Use it in projects under version control. Where real customer data is involved, check every change yourself, with or without Kerf.
+> **Kerf is an early beta: a disaster is unlikely, worse results are possible.** Use it in projects under version control and read [what can go wrong](#what-can-go-wrong) first.
 
 A kerf is the width a saw removes. Kerf tells the agent to keep the machinery small (layers, options, dependencies, files), the result complete (behaviour, content, design, error cases, security, accessibility) and the number of steps low.
 
@@ -32,8 +22,6 @@ A kerf is the width a saw removes. Kerf tells the agent to keep the machinery sm
     <img src="media/benchmark.svg" width="640" alt="Kerf 0.2 against Ponytail 5.4.0. Runs that passed every check: 39 and 35 of 39. Votes from a blind AI judge: 40 and 2 of 42. Total cost: $9.89 and $10.57. Total time: 32.4 and 32.8 minutes.">
   </picture></a>
 </p>
-
-What these numbers can and cannot say is under [Benchmark](#benchmark).
 
 ## Install
 
@@ -72,6 +60,18 @@ Needs Node 22 or newer. The page check needs a browser built on Chromium: Chrome
 - **`/kerf:trim [path | git range]`.** Lists code that can go, with proof that nothing needs it.
 
 The stop check recognises commands by name. It does not see edits made by subagents, and a command it does not know counts as a check.
+
+## What can go wrong
+
+Kerf consists of text rules and a few small scripts. Its hooks delete none of your files, send nothing over the network and give the agent no extra permissions. Still:
+
+- **Too little code.** The rules push for less. In a large, old project the agent may leave out something that was needed. Kerf was only tested on small tasks.
+- **0.3 may be worse than 0.2.** Only 0.2 was measured. 0.3 loads the page rules only when your message sounds like a page or an app. If that fails and the agent does not read them itself, the page gets weaker.
+- **False safety.** The stop check only sees whether some command succeeded after the last edit, not whether the code is right.
+- **Flattering tests.** The author of Kerf picked the tasks and improved Kerf on most of them. Details are under [Benchmark](#benchmark).
+- **macOS and Linux** are untested.
+
+Where real customer data is involved, check every change yourself, with or without Kerf.
 
 ## Benchmark
 
