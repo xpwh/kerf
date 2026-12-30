@@ -18,6 +18,7 @@ claude plugin list
 
 - Node must be 22 or newer. If Node, Git or Claude Code is missing or too old, say so and ask before you install or update it.
 - If `ponytail` is in the list and enabled, tell the user that two rule sets would apply at once. Ask whether to run `claude plugin disable` with the name from the list. Do not turn it off without a yes.
+- If `kerf@kerf` is already in the list with `Scope: user` and enabled, leave the plugin as it is and skip step 2. If `kerf --help` already works, leave the launcher as it is and skip step 3.
 - The page check also needs Chrome or Edge. Without them everything else still works.
 
 ## 2. Plugin
