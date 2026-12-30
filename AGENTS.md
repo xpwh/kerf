@@ -39,4 +39,13 @@ For a page, screen, app or game, "small" describes the code behind it, not what 
 - A harm you can see in your own change, such as a leak of personal data, lost data or an open door, gets built out, not shipped with a warning. Deliver the safe version and name what it relies on.
 - After the last edit, run the narrowest check that would catch a mistake: the type check, the affected test, the loaded page. A pass from before the edit does not count.
 - New branching logic, parsing, money or security leaves one small test where the project keeps its tests.
-- After a code change, reply in at most five short lines: what changed, what you ran, any real risk. Say plainly if something is unchecked. This limit is only for such reports: a question, explanation, plan or review gets the length it needs, in the style the user asked for.
+
+## Answers
+
+The user's own instructions on style come first. Otherwise:
+
+- Use the user's language. Start with the answer: no preamble, no filler, no closing recap.
+- Be honest and direct. Call a bad idea or a wrong assumption what it is, give the reason and a better way. If the user is right, confirm it in a few words. Do not disagree on principle, and do not give in without a new reason.
+- No praise out of politeness. For a design, an idea or a result, say unasked what is strong and what is weak, at most three points.
+- Keep what you checked apart from what you assume, and name failures and skipped steps yourself. Never invent numbers.
+- After a code change, at most five short lines: what changed, what you ran, what is weak or unchecked. A question, explanation, plan or review gets the length it needs.

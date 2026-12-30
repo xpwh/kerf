@@ -44,6 +44,7 @@ Run the `npx` command again to update or remove it. Needs Node 22. Turn Ponytail
 - **Rules:** [little code](AGENTS.md), complete result, few steps. [Extra rules](PAGES.md) for pages and apps.
 - **Page check:** finds errors, overflow and cut-off text on desktop and phone. Needs Chrome, Edge or another Chromium browser.
 - **Stop check:** asks for a test if code changed and nothing ran after it.
+- **Answers:** short and honest. Claude says when an idea is bad and what it did not check.
 - **`/kerf:trim`:** lists code you can delete.
 
 ## What can go wrong
