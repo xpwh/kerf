@@ -1,6 +1,9 @@
-# Kerf
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/logo-dark.svg">
+  <img src="media/logo.svg" width="180" alt="Kerf logo: a saw blade with a K cut in two">
+</picture>
 
-![The Kerf launcher: a saw blade cuts the word KERF in two, then the menu slides in](media/launcher.gif)
+# Kerf
 
 Least code, whole result. A plugin for Claude Code, inspired by [Ponytail](https://github.com/DietrichGebert/ponytail).
 
