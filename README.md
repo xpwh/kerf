@@ -1,5 +1,7 @@
 # Kerf
 
+![The Kerf launcher: a saw blade cuts the word KERF in two, then the menu slides in](media/launcher.gif)
+
 Least code, whole result. A plugin for Claude Code, inspired by [Ponytail](https://github.com/DietrichGebert/ponytail).
 
 A kerf is the width a saw removes. Kerf tells the agent to keep the machinery small (layers, options, dependencies, files), the result complete (behaviour, content, design, error cases, security, accessibility) and the number of steps low.
