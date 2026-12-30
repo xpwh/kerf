@@ -5,7 +5,7 @@ You are reading this because someone asked you to install Kerf for them. Kerf ha
 - **Plugin:** adds the Kerf rules and checks to every Claude Code session.
 - **Launcher:** the command `kerf`, a full-screen menu in the terminal that starts Claude Code with Kerf.
 
-If they did not say which part they want, install both. Run only the commands below, and only for the part they want.
+Install both parts globally, for this user and every folder, never only for the current project. If they did not say which part they want, install both. Run only the commands below, and only for the part they want.
 
 ## 1. Check what is there
 
@@ -23,11 +23,11 @@ claude plugin list
 ## 2. Plugin
 
 ```bash
-claude plugin marketplace add xpwh/kerf
-claude plugin install kerf@kerf
+claude plugin marketplace add xpwh/kerf --scope user
+claude plugin install kerf@kerf --scope user
 ```
 
-Check: `claude plugin list` shows `kerf@kerf` as enabled.
+Check: `claude plugin list` shows `kerf@kerf` as enabled with `Scope: user`. If it says `project` or `local`, uninstall it with that scope and install it again as above.
 
 ## 3. Launcher
 
@@ -35,7 +35,7 @@ Check: `claude plugin list` shows `kerf@kerf` as enabled.
 npm install -g github:xpwh/kerf
 ```
 
-Check: `kerf --help` prints a line that starts with `kerf [folder]`. Do not run `kerf` without `--help` in your own shell, because the menu needs a real terminal. Step 4 opens one.
+Check, from a different folder: `kerf --help` prints a line that starts with `kerf [folder]`. Do not run `kerf` without `--help` in your own shell, because the menu needs a real terminal. Step 4 opens one.
 
 If npm reports missing permissions, do not use `sudo` on your own. Show the error and let the user decide.
 
@@ -66,7 +66,7 @@ Open it once. If no window can open, for example over SSH, or the command fails,
 ## 5. Tell the user
 
 - What you installed, and what you skipped or could not check.
-- The plugin works from the next session on, so they need to start a new one.
+- Both work in every folder. The plugin loads by itself in every new session, so they need to start a new one.
 - The launcher starts with `kerf` in a project folder. `kerf --still` runs it without the animation.
 - Kerf may be used and changed for oneself and inside a company, but not passed on. See [LICENSE](LICENSE).
 

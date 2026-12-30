@@ -12,7 +12,7 @@ Let your AI agent do it. Paste this into Claude Code:
 Install Kerf for me: the plugin and the launcher. Follow https://raw.githubusercontent.com/xpwh/kerf/main/INSTALL.md
 ```
 
-The steps it follows are in [INSTALL.md](INSTALL.md). Or install the plugin yourself, inside Claude Code:
+Both are installed globally and work in every folder. The steps it follows are in [INSTALL.md](INSTALL.md). Or install the plugin yourself, inside Claude Code:
 
 ```
 /plugin marketplace add xpwh/kerf
