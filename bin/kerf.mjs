@@ -2,7 +2,7 @@
 // kerf [folder] [--still]: a full-screen menu that starts Claude Code with this plugin. No packages.
 // --still (or KERF_STILL=1) shows the finished picture without any motion.
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, delimiter, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -68,11 +68,16 @@ export function changes(cells, before, cols) {
   return out;
 }
 
+/** Opened by an agent, the launcher inherits that session's private variables. The new Claude must not take them for its own. */
+export const freshEnv = (from) => (from.CLAUDECODE ? Object.fromEntries(Object.entries(from).filter(([name]) =>
+  !/^(?:CLAUDECODE|CLAUDE_PID|CLAUDE_EFFORT|CLAUDE_AGENT_SDK_VERSION|CLAUDE_CODE_(?:ENTRYPOINT|EXECPATH|TASK_LIST_ID|(?:CHILD|MESSAGING|SESSION|STARTER|STARTUP)_\w+))$/.test(name))) : from);
+
 function runClaude(args, cwd) {
   const paths = (env.PATH ?? env.Path ?? '').split(delimiter);
   // An npm install on Windows only leaves claude.cmd, which needs a shell.
   const script = platform === 'win32' && !paths.some((dir) => existsSync(join(dir, 'claude.exe'))) && paths.some((dir) => existsSync(join(dir, 'claude.cmd')));
-  const child = script ? spawn(['claude', ...args.map((arg) => `"${arg}"`)].join(' '), { cwd, stdio: 'inherit', shell: true }) : spawn('claude', args, { cwd, stdio: 'inherit' });
+  const how = { cwd, stdio: 'inherit', env: freshEnv(env) };
+  const child = script ? spawn(['claude', ...args.map((arg) => `"${arg}"`)].join(' '), { ...how, shell: true }) : spawn('claude', args, how);
   process.on('SIGINT', () => {}); // Ctrl+C belongs to Claude now
   child.on('error', () => { console.error('Claude Code was not found. Install it from https://claude.com/claude-code, then run kerf again.'); process.exitCode = 1; });
   child.on('close', (code) => { process.exitCode = code ?? 1; });
@@ -205,4 +210,5 @@ function main() {
   frame();
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+// npm starts this file through a link, so compare the real paths.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main();

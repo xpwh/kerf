@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { changes, claudeArgs, cleanPath, compose } from '../bin/kerf.mjs';
+import { changes, claudeArgs, cleanPath, compose, freshEnv } from '../bin/kerf.mjs';
 import { createScene, splitScreen } from '../bin/saw.mjs';
 
 test('the word stays inside the window at every size and moment', () => {
@@ -24,7 +26,18 @@ test('text lies over pixels and only changed cells are written', () => {
   assert.equal(splitScreen(second, 5, 2, 1).ch.length, 10);
 });
 test('Claude starts with this folder as the plugin', () => assert.deepEqual(claudeArgs({ args: ['--continue'] }), ['--plugin-dir', join(import.meta.dirname, '..'), '--continue']));
+test('a launcher opened by an agent hides that session, and only that', () => {
+  const user = { PATH: 'x', CLAUDE_CONFIG_DIR: 'y', CLAUDE_CODE_USE_BEDROCK: '1' };
+  assert.deepEqual(freshEnv({ ...user, CLAUDECODE: '1', CLAUDE_CODE_SESSION_ID: 'a', CLAUDE_CODE_MESSAGING_TOKEN: 'b', CLAUDE_CODE_ENTRYPOINT: 'cli' }), user);
+  assert.deepEqual(freshEnv(user), user);
+});
 test('dropped paths lose their quotes', () => assert.equal(cleanPath(' "C:/My Files/x" '), 'C:/My Files/x'));
+test('it also starts through a link, the way npm installs it', () => {
+  const link = join(mkdtempSync(join(tmpdir(), 'kerf-link-')), 'kerf');
+  symlinkSync(join(import.meta.dirname, '..'), link, 'junction');
+  assert.match(spawnSync(process.execPath, [join(link, 'bin/kerf.mjs')], { encoding: 'utf8', timeout: 5000 }).stdout, /^kerf \[folder\]/);
+  assert.match(spawnSync(process.execPath, [join(link, 'hooks/kerf.mjs'), 'SessionStart'], { encoding: 'utf8', input: '{}', timeout: 5000 }).stdout, /# Kerf/);
+});
 test('without a terminal it prints help and ends', () => {
   const { stdout, status } = spawnSync(process.execPath, [join(import.meta.dirname, '../bin/kerf.mjs')], { encoding: 'utf8', timeout: 5000 });
   assert.equal(status, 0);

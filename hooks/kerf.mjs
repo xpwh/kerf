@@ -1,4 +1,4 @@
-import { closeSync, fstatSync, openSync, readdirSync, readFileSync, readSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readdirSync, readFileSync, readSync, realpathSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -111,7 +111,7 @@ function main(event) {
   emit(`Kerf: no successful check ran after the last edit of ${names}. Run the narrowest one that would catch a mistake and fix what it finds. If none is possible here, say in one line what is unchecked.`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   // A broken hook must never hold up the session.
   try { main(process.argv[2]); } catch (error) { console.error(`kerf: ${error.message}`); }
 }

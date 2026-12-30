@@ -35,11 +35,35 @@ Check: `claude plugin list` shows `kerf@kerf` as enabled.
 npm install -g github:xpwh/kerf
 ```
 
-Check: `kerf --help` prints a line that starts with `kerf [folder]`. Do not run `kerf` without `--help` yourself, because the menu needs a real terminal and a person.
+Check: `kerf --help` prints a line that starts with `kerf [folder]`. Do not run `kerf` without `--help` in your own shell, because the menu needs a real terminal. Step 4 opens one.
 
 If npm reports missing permissions, do not use `sudo` on your own. Show the error and let the user decide.
 
-## 4. Tell the user
+## 4. Open the launcher for the user
+
+If you installed the launcher, end by opening it in a new terminal window. Replace `<folder>` with the project folder you are working in, or the home folder.
+
+Windows, from any shell:
+
+```bash
+powershell -NoProfile -Command "Start-Process cmd -ArgumentList '/k kerf' -WorkingDirectory '<folder>'"
+```
+
+macOS:
+
+```bash
+osascript -e 'tell application "Terminal" to do script "cd \"<folder>\" && kerf"' -e 'tell application "Terminal" to activate'
+```
+
+Linux with a desktop:
+
+```bash
+cd "<folder>" && (setsid x-terminal-emulator -e kerf >/dev/null 2>&1 &)
+```
+
+Open it once. If no window can open, for example over SSH, or the command fails, tell the user to type `kerf` in a terminal instead.
+
+## 5. Tell the user
 
 - What you installed, and what you skipped or could not check.
 - The plugin works from the next session on, so they need to start a new one.
