@@ -49,7 +49,7 @@ The stop check recognises commands by name. It does not see edits made by subage
 
 These numbers are for Kerf 0.2, which loaded all rules in every session. 0.3 is not measured yet.
 
-105 headless Claude Code sessions with Opus 5.6 on 2026-12-30: Kerf 0.2 against Ponytail 5.4.0 on 13 tasks, three runs each, and no plugin on nine of them. Shell access was on.
+105 headless Claude Code sessions on 2026-12-30: Kerf 0.2 against Ponytail 5.4.0 on 13 tasks, three runs each, and no plugin on nine of them. Shell access was on.
 
 | | Ponytail | Kerf |
 |---|--:|--:|
