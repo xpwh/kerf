@@ -25,7 +25,7 @@ Or try a downloaded copy for one session, from the folder that contains `kerf`:
 claude --plugin-dir ./kerf
 ```
 
-Needs Node 22 or newer, and Chrome or Edge for the page check. Turn Ponytail off first, or two rule sets apply at once. For other agents, copy [AGENTS.md](AGENTS.md) and [PAGES.md](PAGES.md) into your project and replace `<kerf>` with the path of this folder; the stop check only works in Claude Code.
+Needs Node 22 or newer. The page check needs a browser built on Chromium: Chrome, Edge, Brave, Vivaldi, Opera, Chromium or a relative. Kerf finds it by itself and takes the next one if a browser does not start; `node bin/browsers.mjs` lists them, `CHROME=<path>` puts one first. Firefox and Safari do not work for it. Turn Ponytail off first, or two rule sets apply at once. For other agents, copy [AGENTS.md](AGENTS.md) and [PAGES.md](PAGES.md) into your project and replace `<kerf>` with the path of this folder; the stop check only works in Claude Code.
 
 ## Launcher
 

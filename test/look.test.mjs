@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 
-// Runs in parallel. Needs an installed Chrome or Edge.
+// Runs in parallel. Needs an installed Chromium browser.
 const LOOK = fileURLToPath(new URL('../bin/look.mjs', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'kerf-look-'));
 const look = (html, ...args) => {

@@ -1,32 +1,45 @@
-// Drives an installed Chrome or Edge through its debugging port. No packages. CHROME overrides the browser path.
+// Drives an installed Chromium browser through its debugging port. No packages. browsers.mjs finds it, CHROME=<path> goes first.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { candidates } from './browsers.mjs';
 
-const { env } = process;
-const BROWSERS = [
-  env.CHROME,
-  ...[env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean)
-    .flatMap((base) => [join(base, 'Google/Chrome/Application/chrome.exe'), join(base, 'Microsoft/Edge/Application/msedge.exe')]),
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-  ...['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'].map((name) => `/usr/bin/${name}`),
-];
+const START = 8000; // a browser that has not opened its port by then gets replaced by the next one
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-export async function openChrome() {
-  const path = BROWSERS.find((candidate) => candidate && existsSync(candidate));
-  if (!path) throw new Error('no Chrome or Edge found, set CHROME to its path');
+/** Starts one browser with an empty profile. Some print the port, some only write it to a file. */
+async function start(path) {
   const profile = mkdtempSync(join(tmpdir(), 'kerf-chrome-'));
-  const child = spawn(path, ['--headless=new', '--remote-debugging-port=0', '--hide-scrollbars', '--no-first-run', '--disable-extensions',
-    `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const port = await new Promise((done, fail) => {
-    let text = '';
-    child.stderr.on('data', (chunk) => { const hit = /127\.0\.0\.1:(\d+)/.exec(text += chunk); if (hit) done(hit[1]); });
-    child.on('error', fail);
-    child.on('close', () => fail(new Error('the browser did not start')));
-  });
+  const child = spawn(path, ['--headless=new', '--remote-debugging-port=0', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+    `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+  let text = '';
+  let over = false;
+  const gone = new Promise((done) => { child.on('close', done); child.on('error', done); }).then(() => { over = true; });
+  child.stderr.on('data', (chunk) => { text += chunk; });
+  const clean = () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 60 }); } catch { /* the system cleans its temp folder */ } };
+  for (const end = Date.now() + START; Date.now() < end && !over; await sleep(25)) {
+    let port = /127\.0\.0\.1:(\d+)/.exec(text)?.[1];
+    try { port ??= /^\d+/.exec(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8'))?.[0]; } catch { /* not written yet */ }
+    if (port) return { port, child, gone, clean };
+  }
+  child.kill();
+  await Promise.race([gone, sleep(1000)]);
+  clean();
+}
+
+export async function openChrome(paths = candidates()) {
+  const failed = [];
+  let running;
+  for (const path of paths) {
+    running = await start(path);
+    if (running) break;
+    failed.push(path);
+  }
+  if (!running) {
+    throw new Error(`${failed.length ? `these browsers did not start: ${failed.join(', ')}` : 'no Chromium browser found (Chrome, Edge, Brave, Vivaldi, Opera and others)'}. Firefox and Safari do not work here. Set CHROME to the path of a browser`);
+  }
+  const { port, child, gone, clean } = running;
   let target;
   while (!target) {
     target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((entry) => entry.type === 'page');
@@ -85,12 +98,11 @@ export async function openChrome() {
     },
     // The profile is about 15 MB, so it goes with the browser.
     async close() {
-      const gone = new Promise((done) => child.on('close', done));
       const limit = setTimeout(() => child.kill(), 2000);
       send('Browser.close');
       await gone;
       clearTimeout(limit);
-      try { rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 60 }); } catch { /* the system cleans its temp folder */ }
+      clean();
     },
   };
 }

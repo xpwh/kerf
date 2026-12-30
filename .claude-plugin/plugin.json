@@ -1,6 +1,6 @@
 {
   "name": "kerf",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "description": "Least code, whole result: small machinery, complete outcome, and a stop check for edits nobody ran.",
   "license": "LicenseRef-PolyForm-Internal-Use-1.0.0"
 }
