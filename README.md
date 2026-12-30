@@ -9,17 +9,29 @@
 
 <p align="center">Least code, whole result. A plugin for Claude Code, inspired by <a href="https://github.com/DietrichGebert/ponytail">Ponytail</a>.</p>
 
+<h1 align="center">BETA: this can be seriously bad</h1>
+
+> [!CAUTION]
+> **Kerf is an early beta. It can make your agent's work worse, break things or cost more than no plugin at all.**
+> Version 0.3 has not been measured, and Kerf has never been tested on macOS or Linux. Use it only in projects that are under version control, and check every change yourself.
+
 A kerf is the width a saw removes. Kerf tells the agent to keep the machinery small (layers, options, dependencies, files), the result complete (behaviour, content, design, error cases, security, accessibility) and the number of steps low.
 
 ## Install
 
-Let your AI agent do it. Paste this into Claude Code:
-
-```
-Install Kerf for me: the plugin and the launcher. Follow https://raw.githubusercontent.com/xpwh/kerf/main/INSTALL.md
+```bash
+npx -y github:xpwh/kerf
 ```
 
-Both are installed globally and work in every folder. The steps it follows are in [INSTALL.md](INSTALL.md). Or install the plugin yourself, inside Claude Code:
+This opens the installer, a full-screen menu in the terminal. It installs the plugin for every folder, and later updates or removes it with the same command. Arrows and enter, or the numbers; any key skips the intro. `KERF_STILL=1` turns the animation off.
+
+Or let your AI agent do it. Paste this into Claude Code:
+
+```
+Install Kerf for me. Follow https://raw.githubusercontent.com/xpwh/kerf/main/INSTALL.md
+```
+
+Or do it by hand, inside Claude Code:
 
 ```
 /plugin marketplace add xpwh/kerf
@@ -33,15 +45,6 @@ claude --plugin-dir ./kerf
 ```
 
 Needs Node 22 or newer. The page check needs a browser built on Chromium: Chrome, Edge, Brave, Vivaldi, Opera, Chromium or a relative. Kerf finds it by itself and takes the next one if a browser does not start; `node bin/browsers.mjs` lists them, `CHROME=<path>` puts one first. Firefox and Safari do not work for it. Turn Ponytail off first, or two rule sets apply at once. For other agents, copy [AGENTS.md](AGENTS.md) and [PAGES.md](PAGES.md) into your project and replace `<kerf>` with the path of this folder; the stop check only works in Claude Code.
-
-## Launcher
-
-```bash
-npm install -g github:xpwh/kerf
-kerf
-```
-
-`kerf [folder]` opens a full-screen menu in the terminal: start Claude Code with Kerf, continue the last session, trim, check a page, change the folder. The plugin does not have to be installed for that. Arrows and enter, or the numbers; any key skips the intro. `kerf --still` or `KERF_STILL=1` turns the animation off. It has no packages of its own.
 
 ## What it does
 

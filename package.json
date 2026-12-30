@@ -1,8 +1,8 @@
 {
   "name": "kerf",
-  "version": "0.3.0-beta.4",
+  "version": "0.3.0-beta.5",
   "private": true,
-  "description": "Least code, whole result. A plugin for Claude Code with its own launcher.",
+  "description": "Least code, whole result. A plugin for Claude Code with its own installer.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "bin": {

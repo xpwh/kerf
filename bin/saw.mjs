@@ -1,4 +1,4 @@
-// The picture of the launcher: a saw blade cuts the word KERF out of steel. Two grey pixels per character cell.
+// The picture of the installer: a saw blade cuts the word KERF out of steel. Two grey pixels per character cell.
 // Everything is a function of time, so a frame looks the same at any frame rate and can be tested without a terminal.
 
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
