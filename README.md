@@ -11,7 +11,7 @@
 
 <h1 align="center">BETA: results can be worse</h1>
 
-Kerf makes Claude Code write less code without delivering less. It is new and barely proven. Use it only in projects with Git.
+Kerf tells Claude Code to write less code and still finish the whole job. That does not always work. It is new and barely proven. Use it only in projects with Git.
 
 <p align="center">
   <a href="#benchmark"><picture>
@@ -32,7 +32,7 @@ Or tell Claude Code:
 Install Kerf for me. Follow https://raw.githubusercontent.com/xpwh/kerf/main/INSTALL.md
 ```
 
-The same command updates or removes it. Needs Node 22. Turn Ponytail off first.
+Run the `npx` command again to update or remove it. Needs Node 22. Turn Ponytail off first.
 
 ## What it does
 
