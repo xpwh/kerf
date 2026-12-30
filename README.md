@@ -26,6 +26,15 @@
 
 A kerf is the width a saw removes. Kerf tells the agent to keep the machinery small (layers, options, dependencies, files), the result complete (behaviour, content, design, error cases, security, accessibility) and the number of steps low.
 
+<p align="center">
+  <a href="#benchmark"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="media/benchmark-dark.svg">
+    <img src="media/benchmark.svg" width="640" alt="Kerf 0.2 against Ponytail 5.4.0. Runs that passed every check: 39 and 35 of 39. Votes from a blind AI judge: 40 and 2 of 42. Total cost: $9.89 and $10.57. Total time: 32.4 and 32.8 minutes.">
+  </picture></a>
+</p>
+
+What these numbers can and cannot say is under [Benchmark](#benchmark).
+
 ## Install
 
 ```bash
