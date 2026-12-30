@@ -6,31 +6,33 @@ A kerf is the width a saw removes. Kerf tells the agent to keep the machinery sm
 
 ## Install
 
-Try it for one session, from the folder that contains `kerf`:
+Inside Claude Code:
+
+```
+/plugin marketplace add xpwh/kerf
+/plugin install kerf@kerf
+```
+
+Or try a downloaded copy for one session, from the folder that contains `kerf`:
 
 ```bash
 claude --plugin-dir ./kerf
 ```
 
-Keep it, inside Claude Code:
-
-```
-/plugin marketplace add ./kerf
-/plugin install kerf@kerf
-```
-
-Needs Node 22 or newer, and Chrome or Edge for the page check. Turn Ponytail off first, or two rule sets apply at once. For other agents, copy [AGENTS.md](AGENTS.md) into your project and replace `<kerf>` with the path of this folder; the stop check only works in Claude Code.
+Needs Node 22 or newer, and Chrome or Edge for the page check. Turn Ponytail off first, or two rule sets apply at once. For other agents, copy [AGENTS.md](AGENTS.md) and [PAGES.md](PAGES.md) into your project and replace `<kerf>` with the path of this folder; the stop check only works in Claude Code.
 
 ## What it does
 
-- **Rules.** [AGENTS.md](AGENTS.md), about 750 words, is added at session start and for subagents that write code. No levels, no state files, no network.
-- **Page check.** `node bin/look.mjs <file or URL> [--do "<js>"]... [--text]` replaces the browser script an agent would otherwise write itself. One command reports script errors, overflow and unnamed controls as text, and puts desktop, phone and the state after each `--do` into one picture. Desktop and phone run at the same time in separate, empty browser profiles that are deleted afterwards.
+- **Rules.** [AGENTS.md](AGENTS.md) is added at session start and for subagents that write code. [PAGES.md](PAGES.md) is added once, with the first message that is about a page, screen, app or game. If the message does not show it, the core rules tell the agent to read the file. No levels, no state files, no network.
+- **Page check.** `node bin/look.mjs <file or URL> [--do "<js>"]... [--text]` replaces the browser script an agent would otherwise write itself. One command reports script errors, overflow, cut-off text and unnamed controls as text, and puts desktop, phone and the state after each `--do` into one picture. Desktop and phone run at the same time in separate, empty browser profiles that are deleted afterwards.
 - **Stop check.** If code changed and nothing ran successfully after the last edit, Kerf asks once for the narrowest check that would catch a mistake. It reads the session transcript locally. If a check did run, it says nothing.
 - **`/kerf:trim [path | git range]`.** Lists code that can go, with proof that nothing needs it.
 
 The stop check recognises commands by name. It does not see edits made by subagents, and a command it does not know counts as a check.
 
 ## Benchmark
+
+These numbers are for Kerf 0.2, which loaded all rules in every session. 0.3 is not measured yet.
 
 105 headless Claude Code sessions with Opus 5.6 on 2026-12-30: Kerf 0.2 against Ponytail 5.4.0 on 13 tasks, three runs each, and no plugin on nine of them. Shell access was on.
 
@@ -45,7 +47,7 @@ The stop check recognises commands by name. It does not see edits made by subage
 
 On the nine tasks that also ran without a plugin: no plugin 22/27 for $9.01 in 39 minutes, Ponytail 21/27 under the first version of the checks and 24/27 now for $5.68 in 17 minutes, Kerf 27/27 for $5.30 in 15 minutes. Kerf 0.1 needed $9.79 and 36 minutes for the same nine.
 
-Where Ponytail is better: it builds the habit tracker and the recipe app for about a quarter less money and in 40 percent less time. Both of its judge votes are for its solar page, because the drawing at the top of Kerf's page was cut off.
+Where Ponytail is better: it builds the habit tracker and the recipe app for about a quarter less money and in 40 percent less time. Both of its judge votes are for its solar page. On one of the two Kerf pages a label in the drawing was cut off, which 0.3 now reports. On the other the judge took arcs that end at the ground for a defect.
 
 What to know before trusting these numbers:
 

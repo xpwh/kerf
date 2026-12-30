@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // look.mjs <file or URL> [--do "<js>"]... [--text]
-// One command instead of a hand-written browser test: errors, overflow and unnamed controls as text,
+// One command instead of a hand-written browser test: errors, overflow, cut-off text and unnamed controls as text,
 // desktop and phone as one picture. Each --do runs in the page, prints what it returns and adds that state to the picture.
 // --text skips the picture, for the check after a fix. Exit code 1 means an error or a failed --do.
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,38 @@ const audit = (screen) => `(() => {
   const wide = document.documentElement.scrollWidth > ${screen + 1} ? all.filter((el) => shown(el) && !scrolls(el) && el.getBoundingClientRect().right > ${screen + 1}) : [];
   const unnamed = all.filter((el) => shown(el) && el.matches('button, a[href], input:not([type=hidden]), select, textarea, img')
     && !(el.matches('img') ? el.hasAttribute('alt') : el.innerText?.trim() || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.title || el.labels?.length || el.querySelector('img[alt]:not([alt=""]), svg title')));
-  return { wide: wide.slice(-3).map(name), unnamed: [...new Set(unnamed.map(name))].slice(0, 5) };
+  // Text that is partly visible but cut by the edge of a drawing or of a box that hides its overflow.
+  const isCut = (node) => {
+    const el = node.parentElement;
+    if (!node.data.trim() || !shown(el) || el.closest('[aria-hidden=true], select, option, script, style')) return false;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const lines = [...range.getClientRects()].filter((line) => line.width > 2 && line.height > 2);
+    let { position } = getComputedStyle(el);
+    for (let up = el; up && up !== document.documentElement; up = up.parentElement) {
+      const style = getComputedStyle(up);
+      const contains = up === el || position !== 'fixed' && (position !== 'absolute' || style.position !== 'static');
+      if (!contains) continue;
+      if (up !== el) position = style.position;
+      const hides = (axis) => /hidden|clip/.test(axis) && style.textOverflow !== 'ellipsis';
+      const box = up.getBoundingClientRect();
+      if (box.width < 3 || box.height < 3) return false; // text for screen readers only
+      for (const line of lines) {
+        if (line.right <= box.left || line.left >= box.right || line.bottom <= box.top || line.top >= box.bottom) continue;
+        if (hides(style.overflowX) && Math.max(box.left - line.left, line.right - box.right) > 4) return true;
+        // Line boxes are taller than their letters, so a small vertical excess is normal.
+        if (hides(style.overflowY) && Math.max(box.top - line.top, line.bottom - box.bottom) > line.height * 0.3) return true;
+      }
+    }
+    return false;
+  };
+  const cut = [];
+  for (const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); walker.nextNode();) if (isCut(walker.currentNode)) cut.push(walker.currentNode);
+  return {
+    wide: wide.slice(-3).map(name),
+    unnamed: [...new Set(unnamed.map(name))].slice(0, 5),
+    cut: cut.slice(0, 3).map((node) => '"' + node.data.trim().slice(0, 40) + '" in ' + name(node.parentElement.closest('svg') ?? node.parentElement)),
+  };
 })()`;
 
 // An expression, or statements with return.
@@ -73,8 +104,9 @@ async function main() {
     if (phone) await take('end');
     const tall = await chrome.evaluate('document.documentElement.scrollHeight');
     if (tall > 15000) findings.push(`${label} ${width}px: the page is ${tall} px tall`);
-    const { wide, unnamed } = await chrome.evaluate(audit(width));
+    const { wide, unnamed, cut } = await chrome.evaluate(audit(width));
     if (wide.length) findings.push(`${label} ${width}px: wider than the screen: ${wide.join(', ')}`);
+    if (cut.length) findings.push(`${label} ${width}px: text cut off: ${cut.join(', ')}`);
     if (unnamed.length && !phone) findings.push(`no accessible name: ${unnamed.join(', ')}`);
     if (phone) {
       await chrome.size(320, 700, true);
@@ -94,7 +126,7 @@ async function main() {
     const errors = [...new Set([...desktop.chrome.logs, ...phone.chrome.logs].map((line) => `error: ${line.split('\n').slice(0, 2).join(' ')}`))];
     const findings = [...errors, ...desktop.findings, ...phone.findings];
     if (errors.length || [...desktop.steps, ...phone.steps].some(({ failed }) => failed)) process.exitCode = 1;
-    console.log(findings.length ? findings.join('\n') : 'no errors, no overflow at 1280, 390 and 320, every control has a name');
+    console.log(findings.length ? findings.join('\n') : 'no errors, no overflow at 1280, 390 and 320, no text cut off, every control has a name');
     if (values.text) return;
 
     const shots = [...desktop.shots, ...phone.shots];

@@ -74,15 +74,36 @@ export function programs(path = process.env.PATH ?? '') {
   return `On PATH: ${here || 'none of these'}. Not on PATH: ${missing || 'none'}.`;
 }
 
-// The look tool lives in the plugin folder, so the rules name its real path.
-const rules = () => `${readFileSync(join(ROOT, 'AGENTS.md'), 'utf8').replace('<kerf>', ROOT.replaceAll('\\', '/'))}\n${programs()}\n`;
+// The rules name files in the plugin folder by their real path.
+const rules = (name) => readFileSync(join(ROOT, name), 'utf8').replaceAll('<kerf>', ROOT.replaceAll('\\', '/'));
+
+// Wide on purpose: a needless match costs about 350 words once, a missed one costs a step to read PAGES.md.
+const LOOKED_AT = /\b(?:(?:web|home|landing|start)?(?:pages?|sites?|seiten?)|web-?(?:pages?|sites?|seiten?|apps?)|apps?(?!\.\w)|ui|ux|gui|front-?end|dashboards?|screens?|layouts?|(?:re)?design\w*|html|css|tailwind|react|vue|svelte|components?|komponenten?|buttons?|modals?|navbar|hero|portfolio|shop|games?|\w*spiel|oberfläche|bildschirm|animation\w*)\b|\.(?:html?|s?css|[jt]sx|vue|svelte|astro)\b/i;
+export const looksVisual = (prompt) => LOOKED_AT.test(prompt);
+
+/** Whether the page rules are still in the context, that is, came after the last compaction. */
+export function hasPages(lines) {
+  const since = lines.findLastIndex((line) => line.includes('"subtype":"compact_boundary"'));
+  return lines.slice(since + 1).some((line) => line.includes('# Kerf: pages'));
+}
 
 function main(event) {
   const emit = (additionalContext) =>
     console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext } }));
-  if (event !== 'Stop') return emit(rules());
-
   const input = JSON.parse(readFileSync(0, 'utf8'));
+  if (event === 'SessionStart' || event === 'SubagentStart') {
+    // Compaction drops the page rules in the middle of the work, so they come back with the core.
+    const again = input.source === 'compact' && lastLines(input.transcript_path).some((line) => line.includes('# Kerf: pages'));
+    return emit(`${rules('AGENTS.md')}\n${programs()}\n${again ? `\n${rules('PAGES.md')}` : ''}`);
+  }
+  if (event === 'UserPromptSubmit') {
+    if (!looksVisual(input.prompt)) return;
+    let lines = [];
+    try { lines = lastLines(input.transcript_path); } catch { /* the first prompt comes before the transcript */ }
+    if (!hasPages(lines)) emit(rules('PAGES.md'));
+    return;
+  }
+
   if (input.stop_hook_active || input.permission_mode === 'plan' || input.background_tasks?.length) return;
   const files = uncheckedEdits(lastLines(input.transcript_path));
   if (!files.length) return;

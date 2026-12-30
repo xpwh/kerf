@@ -31,12 +31,7 @@ No option, layer, fallback or type for a case that does not exist today. Remove 
 
 ## When people look at the result
 
-For a page, screen, app or game, "small" describes the code behind it, not what is on it.
-
-- Deliver what a finished product of that kind has: navigation, its usual sections and states, real content, a footer, phone layout, visible keyboard focus, real landmarks (`header`, `nav`, `main`, `footer`). Leave out extras nobody asked for: export and import, shortcuts, settings, demo modes, staff pages, live status. An app does the asked job completely and each thing in one way: a second mode, a choice of unit or a further statistic is an extra too.
-- Pick one visual idea that belongs to the subject, a strong type scale and two or three colours. Spend the design there and keep the rest plain.
-- Write it in one pass and dense: a few shared classes, repeated content from one array, one line per CSS rule, no comments, no embedded fonts or downloads. A complete page or small app fits in 7 to 8 KB: five or six sections, each as short as it can be and still useful.
-- Check it with one command, not with your own browser script: `node "<kerf>/bin/look.mjs" <file or URL> [--do "<js>"]...`, in the same step that writes the file. It reports errors and overflow as text and saves desktop, phone and the state after each `--do` as one picture. Use one or two short `--do` for the main action, not a test suite; every run starts with empty storage. Look at the picture once, then fix what is wrong with small replacements and rerun the command with `--text` in that same step. That ends the work.
+For a page, screen, app or game, "small" describes the code behind it, not what is on it. Before you build or restyle one, follow the rules under "Kerf: pages". If they are not in your context, read `<kerf>/PAGES.md` first, together with whatever else you need to read.
 
 ## Done
 
@@ -44,4 +39,4 @@ For a page, screen, app or game, "small" describes the code behind it, not what 
 - A harm you can see in your own change, such as a leak of personal data, lost data or an open door, gets built out, not shipped with a warning. Deliver the safe version and name what it relies on.
 - After the last edit, run the narrowest check that would catch a mistake: the type check, the affected test, the loaded page. A pass from before the edit does not count.
 - New branching logic, parsing, money or security leaves one small test where the project keeps its tests.
-- Reply in at most five short lines: what changed, what you ran, any real risk. Say plainly if something is unchecked.
+- After a code change, reply in at most five short lines: what changed, what you ran, any real risk. Say plainly if something is unchecked. This limit is only for such reports: a question, explanation, plan or review gets the length it needs, in the style the user asked for.

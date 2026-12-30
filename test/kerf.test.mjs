@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { programs, uncheckedEdits } from '../hooks/kerf.mjs';
+import { looksVisual, programs, uncheckedEdits } from '../hooks/kerf.mjs';
 
 const HOOK = fileURLToPath(new URL('../hooks/kerf.mjs', import.meta.url));
 let n = 0;
@@ -64,7 +64,27 @@ test('programs are read from PATH, without Store stubs', () => {
 test('rules reach sessions and subagents', () => {
   for (const event of ['SessionStart', 'SubagentStart']) {
     const text = run(event, {}).additionalContext;
-    assert.match(text, /^# Kerf/);
+    assert.match(text, /^# Kerf\n/);
+    assert.doesNotMatch(text, /# Kerf: pages/);
     assert.doesNotMatch(text, /<kerf>/);
   }
+});
+
+const visual = ['Build a pricing page for Flowdesk.', 'Build a habit tracker web app.', 'Mach mir eine Webseite', 'verbessere die Seite', 'Bau ein Spiel', 'change the color in src/Card.tsx', 'Die Startseite lädt langsam', 'redesign the settings'];
+const plain = ['Raise the retry limit in src/config.js from 3 to 5.', 'Sum the amount column of a CSV file in Python', 'Fix the discount bug in the cart total', 'Was macht dieser Code?', 'run app.py', 'the happy path fails', 'Add a build step'];
+test('page rules follow the prompt', () => {
+  for (const text of visual) assert.ok(looksVisual(text), text);
+  for (const text of plain) assert.ok(!looksVisual(text), text);
+});
+test('page rules come once, and again after a compaction', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'kerf-')), 'p.jsonl');
+  const ask = (...lines) => { writeFileSync(file, lines.join('\n')); return run('UserPromptSubmit', { prompt: 'Build a page', transcript_path: file }); };
+  const loaded = JSON.stringify({ attachment: { content: ['# Kerf: pages\n\nx'] } });
+  const compacted = JSON.stringify({ type: 'system', subtype: 'compact_boundary' });
+  assert.match(ask('').additionalContext, /^# Kerf: pages[\s\S]*\/bin\/look\.mjs/);
+  assert.equal(ask(loaded), '');
+  assert.match(ask(loaded, compacted).additionalContext, /^# Kerf: pages/);
+  assert.match(run('SessionStart', { source: 'compact', transcript_path: file }).additionalContext, /^# Kerf\n[\s\S]*# Kerf: pages/);
+  assert.match(run('UserPromptSubmit', { prompt: 'Build a page', transcript_path: '/nope' }).additionalContext, /^# Kerf: pages/);
+  assert.equal(run('UserPromptSubmit', { prompt: 'Fix the total', transcript_path: file }), '');
 });

@@ -3,6 +3,9 @@
     "SessionStart": [
       { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/kerf.mjs", "SessionStart"], "timeout": 5 }] }
     ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/kerf.mjs", "UserPromptSubmit"], "timeout": 5 }] }
+    ],
     "SubagentStart": [
       { "matcher": "^(?!Explore$|Plan$|claude-code-guide$|statusline-setup$).*", "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/kerf.mjs", "SubagentStart"], "timeout": 5 }] }
     ],

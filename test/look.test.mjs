@@ -36,6 +36,15 @@ it('steps run in order and a failed one keeps the picture', async () => {
   assert.match(stdout, /do 1: 1\ndo 2: 1!\ndo 3: FAILED, ReferenceError: nope/);
   assert.match(stdout, /picture/);
 });
+it('cut-off text is named, hidden and shortened text is not', async () => {
+  const { stdout } = await look(`<svg viewBox="0 0 200 100" width="200"><text x="20" y="4">June</text><text x="20" y="60">whole</text></svg>
+    <div style="width:80px;overflow:hidden;white-space:nowrap">a long line without a break</div>
+    <div style="width:80px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">shortened on purpose here</div>
+    <div style="height:0;overflow:hidden">closed</div>
+    <span style="position:absolute;width:1px;height:1px;overflow:hidden">screen reader</span>
+    <div style="height:20px;overflow:hidden;font:20px/1 Arial">tight</div>`, '--text');
+  assert.match(stdout, /desktop 1280px: text cut off: "June" in svg, "a long line without a break" in div\n/);
+});
 it('the phone starts fresh and a step that fails only there is named', async () => {
   const saved = "if (localStorage.n) throw Error('not fresh'); localStorage.n = 1; return 'fresh'";
   assert.deepEqual(await look('<p>0</p>', '--text', '--do', saved).then(({ status, stdout }) => [status, stdout.split('\n')[0]]), [0, 'do 1: fresh']);
