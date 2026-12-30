@@ -1,11 +1,13 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="media/logo-dark.svg">
-  <img src="media/logo.svg" width="180" alt="Kerf logo: a saw blade with a K cut in two">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="media/logo-dark.svg">
+    <img src="media/logo.svg" width="180" alt="Kerf logo: a saw blade with a K cut in two">
+  </picture>
+</p>
 
-# Kerf
+<h1 align="center">Kerf</h1>
 
-Least code, whole result. A plugin for Claude Code, inspired by [Ponytail](https://github.com/DietrichGebert/ponytail).
+<p align="center">Least code, whole result. A plugin for Claude Code, inspired by <a href="https://github.com/DietrichGebert/ponytail">Ponytail</a>.</p>
 
 A kerf is the width a saw removes. Kerf tells the agent to keep the machinery small (layers, options, dependencies, files), the result complete (behaviour, content, design, error cases, security, accessibility) and the number of steps low.
 
