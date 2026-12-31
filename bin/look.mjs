@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // look.mjs <file or URL> [--do "<js>"]... [--text]
-// look.mjs <model.glb> [--text] measures a 3D model and shows six sides of it instead.
+// look.mjs <model.py or model.glb> [--text] measures a 3D model and shows six sides of it. A .py is built first, in Blender with kit.py.
 // One command instead of a hand-written browser test: errors, overflow, cut-off text and unnamed controls as text,
 // desktop and phone as one picture. Each --do runs in the page, prints what it returns and adds that state to the picture.
 // --text skips the picture, for the check after a fix. Exit code 1 means an error or a failed --do.
@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { build } from './blender.mjs';
 import { openChrome } from './chrome.mjs';
 import { describe, renderModel } from './model.mjs';
 
@@ -73,9 +74,10 @@ async function main() {
   const url = /^https?:/.test(target) ? target : pathToFileURL(resolve(target)).href;
   if (url.startsWith('file:') && !existsSync(resolve(target))) throw new Error(`${target} does not exist`);
 
-  if (/\.glb$/i.test(target)) {
+  if (/\.(?:glb|py)$/i.test(target)) {
+    const model = /\.py$/i.test(target) ? build(target) : resolve(target);
     const picture = values.text ? undefined : join(tmpdir(), `kerf-look-${process.pid}.jpg`);
-    const info = await renderModel(resolve(target), picture);
+    const info = await renderModel(model, picture);
     if (info.error) throw new Error(info.error);
     console.log(describe(info).join('\n'));
     if (picture) console.log(`picture (front, front left, left; back, back right, above): ${picture.replaceAll('\\', '/')}`);

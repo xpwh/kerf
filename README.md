@@ -49,9 +49,9 @@ Run the `npx` command again to update or remove it. Needs Node 22. Turn Ponytail
 ## What it does
 
 - **Rules:** [little code](AGENTS.md), complete result, few steps. [Extra rules](PAGES.md) for pages and apps.
-- **3D models:** [rules](MODELS.md) for shape, real size, textures and triangle count. They load only when you ask for something in 3D. Kerf also finds Blender for Claude.
+- **3D models:** [rules](MODELS.md) for shape, real size, textures and triangle count. They load only when you ask for something in 3D. A [kit](bin/kit.py) brings wood, metal, bevels, UVs and the export, so Claude writes only what is special about the object. Needs Blender.
 - **Page check:** finds errors, overflow and cut-off text on desktop and phone. Needs Chrome, Edge or another Chromium browser.
-- **Model check:** measures the finished `.glb` and shows it from six sides, with the colours other programs will show. Needs the same browser and a network.
+- **Model check:** builds the model, measures the `.glb` and shows it from six sides, with the colours other programs will show. Needs the same browser and a network.
 - **Stop check:** asks for a test if code changed and nothing ran after it.
 - **Answers:** short and honest. Claude says when an idea is bad and what it did not check.
 - **`/kerf:trim`:** lists code you can delete.
@@ -59,7 +59,7 @@ Run the `npx` command again to update or remove it. Needs Node 22. Turn Ponytail
 ## What can go wrong
 
 - In large, old projects it may leave out code you need. I only tested small tasks.
-- 3D models cost more: $7.16 against $5.96 for Ponytail in the benchmark.
+- 3D models cost more: $7.16 against $5.96 for Ponytail in the benchmark. That was beta.7, without the kit. I have not measured the kit yet.
 - 0.3 may be worse than 0.2 on code, pages and apps. I have only measured it on 3D models.
 - The stop check sees that something ran, not that the code is right.
 - macOS and Linux are untested.
@@ -70,7 +70,7 @@ Its hooks delete none of your files and send nothing over the network. The model
 
 **Code, pages and apps, Kerf 0.2:** I picked the tasks myself and tuned Kerf on 11 of the 13. On the other two, both plugins passed everything. Cost and time are close to a tie, and Ponytail was faster and cheaper on two of the apps.
 
-**3D models, Kerf 0.3:** a chess knight, a treasure chest and a desk lamp, three runs each. The judge prefers Kerf 15 to 3. Kerf costs 20 percent more, and the model works a third longer. On the chest Kerf is slightly cheaper and the judge is closer, 4 to 2.
+**3D models, Kerf 0.3.0-beta.7:** a chess knight, a treasure chest and a desk lamp, three runs each. The judge prefers Kerf 15 to 3. Kerf costs 20 percent more, and the model works a third longer. On the chest Kerf is slightly cheaper and the judge is closer, 4 to 2.
 
 ![The first run of each model. Top row Ponytail, bottom row Kerf: chess knight, treasure chest, desk lamp.](media/models.jpg)
 

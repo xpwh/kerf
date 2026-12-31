@@ -4,7 +4,7 @@ Two rounds: [3D models](#3d-models-kerf-03) with Kerf 0.3, and [code, pages and 
 
 ## 3D models, Kerf 0.3
 
-18 headless Claude Code sessions on 2026-12-31 with `claude-opus-5-6`: the rules of Kerf 0.3.0-beta.7 against Ponytail 5.4.0, three models, three runs each. Shell access was on and Blender 5.2 was installed.
+18 headless Claude Code sessions on 2026-12-31 with `claude-opus-5-6`: the rules of Kerf 0.3.0-beta.7 against Ponytail 5.4.0, three models, three runs each. Shell access was on and Blender 5.2 was installed. The kit (`bin/kit.py`) came after this, in beta.8, and is not measured.
 
 | | Ponytail | Kerf |
 |---|--:|--:|

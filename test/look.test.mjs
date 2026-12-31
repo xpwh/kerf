@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
+import { findBlender } from '../bin/blender.mjs';
 
 // Runs in parallel. Needs an installed Chromium browser.
 const LOOK = fileURLToPath(new URL('../bin/look.mjs', import.meta.url));
@@ -67,6 +68,24 @@ it('a model is measured, with its colour as it appears', async () => {
   assert.match(stdout, /Red #bc0000 roughness 1 metallic 0/);
   assert.match(stdout, /no UVs: Sheet\nopen edges.*Sheet 3/);
   assert.ok(existsSync(/: (\S+\.jpg)/.exec(stdout)[1]));
+});
+it('a model script is built with the kit, and a mistake names its line', { skip: !findBlender() && 'no Blender' }, async () => {
+  const run = (text) => { const file = join(mkdtempSync(join(tmpdir(), 'kerf-kit-')), 'thing.py'); writeFileSync(file, text);
+    return new Promise((done) => execFile(process.execPath, [LOOK, file, '--text'], { timeout: 90000 }, (error, stdout, stderr) => done({ stdout, stderr, status: error?.code ?? 0 }))); };
+  const [good, bad] = await Promise.all([run(`
+OAK = wood('Oak'); IRON = surface('Iron', '#77726c', .4, 1, stain='#5c3a24', wear=.4)
+board = box('Board', (.4, .1, .02), OAK, wear=.001, at=(0, 0, .01))
+pins = copies(lathe('Pin', [(0, 0), (.005, 0), (.005, .004, .002), (0, .004)], IRON, 12), [(-.1, 0, .02), (.1, 0, .02)])
+join('Shelf', [board, pins])
+tube('Ring', [(.03 * cos(a), 0, .05 + .03 * sin(a)) for a in np.arange(16) * pi / 8], .004, IRON, loop=True)
+plate('Sign', [(-.03, 0), (.03, 0), (.03, .04), (-.03, .04)], .004, IRON, at=(0, -.06, 0))
+g = Grid((-.02,) * 3, (.02,) * 3, .001); ball = solid('Ball', ellipsoid((g.x, g.y, g.z), (0, 0, 0), (.015, .012, .01)), g, 800, at=(.1, 0, .03)); bake(ball, timber(), 128)
+print('built')`), run('\nbox(1)')]);
+  assert.match(good.stdout, /^built\n[\d,]+ triangles, 5 meshes/);
+  assert.match(good.stdout, /Oak colour texture/);
+  assert.doesNotMatch(good.stdout, /no UVs|open edges/);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /thing\.py", line 2/);
 });
 it('a runaway page is reported, not a crash', async () => {
   const { stdout } = await look('<div style="height:100000px">x</div>');

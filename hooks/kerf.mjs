@@ -1,6 +1,7 @@
-import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, readSync, realpathSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readdirSync, readFileSync, readSync, realpathSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { findBlender } from '../bin/blender.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const EXT = '(?:[cm]?[jt]sx?|vue|svelte|astro|html?|css|scss|py|rb|php|go|rs|java|kt|swift|cs|c|cc|cpp|h|hpp|luau?|sh|ps1|sql|dart|ex|exs)';
@@ -93,16 +94,7 @@ export function hasRules(lines, title) {
   return lines.slice(since + 1).some((line) => line.includes(title));
 }
 
-/** Blender's installers do not put it on PATH, so its place is named along with the model rules. */
-export function blender(roots = [process.env.ProgramFiles, '/Applications/Blender.app']) {
-  const [windows, mac] = roots;
-  const folder = join(windows ?? '', 'Blender Foundation');
-  let versions = [];
-  try { versions = readdirSync(folder).sort((a, b) => b.localeCompare(a, 'en', { numeric: true })); } catch { /* not installed there */ }
-  const path = [...versions.map((name) => join(folder, name, 'blender.exe')), join(mac, 'Contents/MacOS/Blender')].find((file) => existsSync(file));
-  return path ? `Blender: "${path.replaceAll('\\', '/')}", run scripts with -b --factory-startup -P <file>. It brings its own Python with numpy.` : 'Blender is not in its usual folder.';
-}
-const extraRules = ({ file }) => rules(file) + (file === 'MODELS.md' ? `\n${blender()}\n` : '');
+const extraRules = ({ file }) => rules(file) + (file === 'MODELS.md' && !findBlender() ? '\nBlender is not in its usual folder. If it is not on PATH either, kit.py cannot run.\n' : '');
 
 function main(event) {
   const emit = (additionalContext) =>

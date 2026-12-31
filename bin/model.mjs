@@ -19,7 +19,7 @@ const SIZE = 640;
 try {
   const bytes = Uint8Array.from(atob('${glb}'), (c) => c.charCodeAt(0));
   const { scene: model } = await new GLTFLoader().parseAsync(bytes.buffer, '');
-  const info = { triangles: 0, meshes: 0, normals: true, noUvs: [], open: [], materials: new Set(), textures: new Set() };
+  const info = { triangles: 0, meshes: 0, normals: true, noUvs: [], open: [], heavy: [], materials: new Set(), textures: new Set() };
   // Edges that belong to one triangle only. Corners at the same place count as one, because UV seams and hard edges split them.
   const openEdges = ({ index, attributes: { position } }, step) => {
     const places = new Map(), edges = new Map();
@@ -43,6 +43,7 @@ try {
     if (!node.isMesh) return;
     const { index, attributes } = node.geometry;
     info.meshes++;
+    info.heavy.push([node.name, (index ?? attributes.position).count / 3]);
     info.triangles += (index ?? attributes.position).count / 3;
     if (!attributes.normal) info.normals = false;
     if (!attributes.uv) info.noUvs.push(node.name);
@@ -121,12 +122,13 @@ export async function renderModel(file, picture) {
 }
 
 /** The measurements as short lines for look.mjs. */
-export function describe({ triangles, meshes, normals, noUvs, open, textures, looks, size, ground }) {
+export function describe({ triangles, meshes, normals, noUvs, open, heavy, textures, looks, size, ground }) {
   const short = (value) => (typeof value === 'number' ? Number(value.toPrecision(3)) : value);
   const some = (list) => list.slice(0, 5).join(', ') + (list.length > 5 ? ` and ${list.length - 5} more` : '');
   return [
     `${triangles.toLocaleString('en')} triangles, ${meshes} meshes, ${textures} textures, ${size.map(short).join(' x ')} m (width x height x depth), lowest point at ${short(ground)} m`,
-    `materials as they appear: ${some(looks.map(({ name, color, roughness, metallic }) => `${name || 'unnamed'} ${color} roughness ${short(roughness ?? 1)} metallic ${short(metallic ?? 0)}`))}`,
+    `materials as they appear: ${some([...new Set(looks.map(({ name, color, roughness, metallic }) => `${name || 'unnamed'} ${color} roughness ${short(roughness ?? 1)} metallic ${short(metallic ?? 0)}`))])}`,
+    triangles > 50000 && `most triangles: ${some(heavy.sort((a, b) => b[1] - a[1]).map(([name, count]) => `${name} ${count.toLocaleString('en')}`))}`,
     !normals && 'no normals on some meshes',
     noUvs.length && `no UVs: ${some(noUvs)}`,
     open.length && `open edges, fine for flat sheets and holes elsewhere: ${some(open.map(([name, count]) => `${name} ${count}`))}`,

@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { blender, extras, programs, uncheckedEdits } from '../hooks/kerf.mjs';
+import { findBlender } from '../bin/blender.mjs';
+import { extras, programs, uncheckedEdits } from '../hooks/kerf.mjs';
 
 const HOOK = fileURLToPath(new URL('../hooks/kerf.mjs', import.meta.url));
 let n = 0;
@@ -86,8 +87,8 @@ test('the newest Blender is named', () => {
     mkdirSync(join(root, 'Blender Foundation', version), { recursive: true });
     writeFileSync(join(root, 'Blender Foundation', version, 'blender.exe'), '');
   }
-  assert.match(blender([root, '/nope']), /Blender 5\.10\/blender\.exe"/);
-  assert.match(blender([undefined, '/nope']), /not in its usual folder/);
+  assert.match(findBlender([root, '/nope'], ''), /Blender 5\.10[\\/]blender\.exe$/);
+  assert.equal(findBlender([undefined, '/nope'], ''), undefined);
 });
 test('page rules come once, and again after a compaction', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'kerf-')), 'p.jsonl');
@@ -101,6 +102,6 @@ test('page rules come once, and again after a compaction', () => {
   assert.match(run('UserPromptSubmit', { prompt: 'Build a page', transcript_path: '/nope' }).additionalContext, /^# Kerf: pages/);
   assert.equal(run('UserPromptSubmit', { prompt: 'Fix the total', transcript_path: file }), '');
   const model = run('UserPromptSubmit', { prompt: 'Make a 3D model', transcript_path: file }).additionalContext;
-  assert.match(model, /^# Kerf: 3D models[\s\S]*\/bin\/look\.mjs" model\.glb[\s\S]*Blender/);
+  assert.match(model, /^# Kerf: 3D models[\s\S]*\/bin\/look\.mjs" chair\.py/);
   assert.doesNotMatch(model, /<kerf>/);
 });
