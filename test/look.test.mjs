@@ -52,6 +52,22 @@ it('the phone starts fresh and a step that fails only there is named', async () 
   assert.equal(status, 1);
   assert.match(stdout, /do 1: ok\ndo 1 on the phone: FAILED, Error: no room/);
 });
+it('a model is measured, with its colour as it appears', async () => {
+  // One red triangle without UVs. The colour is stored linear: 0.5 shows as #bc.
+  const corners = Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer);
+  const json = JSON.stringify({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: 'Sheet' }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, material: 0 }] }], materials: [{ name: 'Red', pbrMetallicRoughness: { baseColorFactor: [0.5, 0, 0, 1], metallicFactor: 0 } }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] }], bufferViews: [{ buffer: 0, byteLength: 36 }], buffers: [{ byteLength: 36 }] });
+  const text = Buffer.from(json.padEnd(Math.ceil(json.length / 4) * 4));
+  const words = (...list) => Buffer.from(new Uint32Array(list).buffer);
+  const file = join(dir, 'sheet.glb');
+  writeFileSync(file, Buffer.concat([words(0x46546c67, 2, 28 + text.length + 36, text.length, 0x4e4f534a), text, words(36, 0x004e4942), corners]));
+  const stdout = await new Promise((done) => execFile(process.execPath, [LOOK, file], { timeout: 60000 }, (error, out) => done(out)));
+  assert.match(stdout, /^1 triangles, 1 meshes, 0 textures, 1 x 1 x 0 m/);
+  assert.match(stdout, /Red #bc0000 roughness 1 metallic 0/);
+  assert.match(stdout, /no UVs: Sheet\nopen edges.*Sheet 3/);
+  assert.ok(existsSync(/: (\S+\.jpg)/.exec(stdout)[1]));
+});
 it('a runaway page is reported, not a crash', async () => {
   const { stdout } = await look('<div style="height:100000px">x</div>');
   assert.match(stdout, /the page is 1000\d\d px tall/);

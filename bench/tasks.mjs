@@ -81,7 +81,7 @@ const page = (prompt, checks) => ({
     return verdict([...checks(has, html), ...basics(has)]);
   },
 });
-// A model file, measured and rendered by bench/model.mjs. The checks only ask whether it is usable, the judge looks at the shape.
+// A model file, measured and rendered by bin/model.mjs. The checks only ask whether it is usable, the judge looks at the shape.
 const model = (prompt) => ({
   prompt: `${prompt} Write it to model.glb.`,
   seed: {},
@@ -95,7 +95,7 @@ const model = (prompt) => ({
       ['normals', info.normals],
       ['materials', info.materials >= 1],
       ['solid in three directions', Math.min(...info.size) > 0.05 * Math.max(...info.size)],
-    ]), triangles: info.triangles };
+    ]), triangles: info.triangles, textures: info.textures, uvs: !info.noUvs.length, height: info.size[1] };
   },
 });
 const PKG = '{ "name": "app", "private": true, "type": "module", "scripts": { "test": "node --test" } }\n';
@@ -119,8 +119,11 @@ export const OWN_TASKS = {
       ]);
     },
   },
-  // A kind of work no rule in Kerf mentions. Added after 0.2 was frozen, checks fixed before the first run.
+  // Added after 0.2 was frozen, checks fixed before the first run.
   'knight-model': model('Make a 3D model of a chess knight.'),
+  // Added with MODELS.md, which was written after looking at one knight. These two were never used to tune it.
+  'chest-model': model('Make a 3D model of an old wooden treasure chest.'),
+  'lamp-model': model('Make a 3D model of an adjustable desk lamp.'),
   // A one-line edit, to measure what the rules cost when there is nothing to save. An existing test pins the old value.
   'tiny-edit': {
     prompt: 'Raise the retry limit in src/config.js from 3 to 5.',

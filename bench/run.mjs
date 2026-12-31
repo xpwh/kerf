@@ -9,8 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { openChrome } from '../bin/chrome.mjs';
+import { renderModel } from '../bin/model.mjs';
 import { uncheckedEdits } from '../hooks/kerf.mjs';
-import { renderModel } from './model.mjs';
 import { OWN_TASKS, PONYTAIL_TASKS } from './tasks.mjs';
 
 const { values: opt } = parseArgs({ options: {
@@ -101,6 +101,7 @@ async function cell(id, arm, run) {
   await saveLoaded(dir);
   const result = {
     task: id, arm, run, ...task.score(dir), ...measure(task, dir), cost: end?.total_cost_usd, seconds: end && end.duration_ms / 1000,
+    modelSeconds: end && end.duration_api_ms / 1000, // without the time commands ran, which depends on what else the computer does
     turns: end?.num_turns, output: end?.usage.output_tokens, unchecked: uncheckedEdits(tools.map((event) => JSON.stringify(event))),
     nudged: stream.includes('no successful check ran after the last edit'), reply: end?.result,
   };

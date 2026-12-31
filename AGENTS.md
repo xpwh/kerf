@@ -31,7 +31,7 @@ No option, layer, fallback or type for a case that does not exist today. Remove 
 
 ## When people look at the result
 
-For a page, screen, app or game, "small" describes the code behind it, not what is on it. Before you build or restyle one, follow the rules under "Kerf: pages". If they are not in your context, read `<kerf>/PAGES.md` first, together with whatever else you need to read.
+For a page, screen, app or game, "small" describes the code behind it, not what is on it. Before you build or restyle one, follow the rules under "Kerf: pages". For a 3D model follow "Kerf: 3D models" instead. If the rules are not in your context, read `<kerf>/PAGES.md` or `<kerf>/MODELS.md` first, together with whatever else you need to read.
 
 ## Done
 

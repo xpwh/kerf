@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { looksVisual, programs, uncheckedEdits } from '../hooks/kerf.mjs';
+import { blender, extras, programs, uncheckedEdits } from '../hooks/kerf.mjs';
 
 const HOOK = fileURLToPath(new URL('../hooks/kerf.mjs', import.meta.url));
 let n = 0;
@@ -65,16 +65,29 @@ test('rules reach sessions and subagents', () => {
   for (const event of ['SessionStart', 'SubagentStart']) {
     const text = run(event, {}).additionalContext;
     assert.match(text, /^# Kerf\n/);
-    assert.doesNotMatch(text, /# Kerf: pages/);
+    assert.doesNotMatch(text, /# Kerf: (?:pages|3D models)/);
     assert.doesNotMatch(text, /<kerf>/);
   }
 });
 
 const visual = ['Build a pricing page for Flowdesk.', 'Build a habit tracker web app.', 'Mach mir eine Webseite', 'verbessere die Seite', 'Bau ein Spiel', 'change the color in src/Card.tsx', 'Die Startseite lädt langsam', 'redesign the settings'];
 const plain = ['Raise the retry limit in src/config.js from 3 to 5.', 'Sum the amount column of a CSV file in Python', 'Fix the discount bug in the cart total', 'Was macht dieser Code?', 'run app.py', 'the happy path fails', 'Add a build step'];
-test('page rules follow the prompt', () => {
-  for (const text of visual) assert.ok(looksVisual(text), text);
-  for (const text of plain) assert.ok(!looksVisual(text), text);
+const solid = ['Make a 3D model of a chess knight.', 'Bau mir ein Schwert in Blender', 'Modelliere einen Stuhl als glb', '3D-Modell von einem Haus', 'Make a low-poly tree for Roblox', 'fix the normals in chair.obj'];
+test('extra rules follow the prompt', () => {
+  const files = (text) => extras(text).map(({ file }) => file);
+  for (const text of visual) assert.deepEqual(files(text), ['PAGES.md'], text);
+  for (const text of solid) assert.deepEqual(files(text), ['MODELS.md'], text);
+  for (const text of plain) assert.deepEqual(files(text), [], text);
+  assert.deepEqual(files('Build a page with a 3D model'), ['PAGES.md', 'MODELS.md']);
+});
+test('the newest Blender is named', () => {
+  const root = mkdtempSync(join(tmpdir(), 'kerf-blender-'));
+  for (const version of ['Blender 4.5', 'Blender 5.2', 'Blender 5.10']) {
+    mkdirSync(join(root, 'Blender Foundation', version), { recursive: true });
+    writeFileSync(join(root, 'Blender Foundation', version, 'blender.exe'), '');
+  }
+  assert.match(blender([root, '/nope']), /Blender 5\.10\/blender\.exe"/);
+  assert.match(blender([undefined, '/nope']), /not in its usual folder/);
 });
 test('page rules come once, and again after a compaction', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'kerf-')), 'p.jsonl');
@@ -87,4 +100,7 @@ test('page rules come once, and again after a compaction', () => {
   assert.match(run('SessionStart', { source: 'compact', transcript_path: file }).additionalContext, /^# Kerf\n[\s\S]*# Kerf: pages/);
   assert.match(run('UserPromptSubmit', { prompt: 'Build a page', transcript_path: '/nope' }).additionalContext, /^# Kerf: pages/);
   assert.equal(run('UserPromptSubmit', { prompt: 'Fix the total', transcript_path: file }), '');
+  const model = run('UserPromptSubmit', { prompt: 'Make a 3D model', transcript_path: file }).additionalContext;
+  assert.match(model, /^# Kerf: 3D models[\s\S]*\/bin\/look\.mjs" model\.glb[\s\S]*Blender/);
+  assert.doesNotMatch(model, /<kerf>/);
 });

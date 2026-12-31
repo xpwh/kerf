@@ -1,4 +1,4 @@
-import { closeSync, fstatSync, openSync, readdirSync, readFileSync, readSync, realpathSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, readSync, realpathSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -79,28 +79,48 @@ const rules = (name) => readFileSync(join(ROOT, name), 'utf8').replaceAll('<kerf
 
 // Wide on purpose: a needless match costs about 350 words once, a missed one costs a step to read PAGES.md.
 const LOOKED_AT = /\b(?:(?:web|home|landing|start)?(?:pages?|sites?|seiten?)|web-?(?:pages?|sites?|seiten?|apps?)|apps?(?!\.\w)|ui|ux|gui|front-?end|dashboards?|screens?|layouts?|(?:re)?design\w*|html|css|tailwind|react|vue|svelte|components?|komponenten?|buttons?|modals?|navbar|hero|portfolio|shop|games?|\w*spiel|oberfläche|bildschirm|animation\w*)\b|\.(?:html?|s?css|[jt]sx|vue|svelte|astro)\b/i;
-export const looksVisual = (prompt) => LOOKED_AT.test(prompt);
+const MODELLED = /\b(?:3-?d(?:-?mod\w*)?|blender|low-?poly|voxels?|sculpt\w*|modellier\w*|mesh(?:es)?|roblox|glb|gltf|fbx|stl)\b|\.(?:obj|blend)\b/i;
+const EXTRA = [
+  { file: 'PAGES.md', title: '# Kerf: pages', when: LOOKED_AT },
+  { file: 'MODELS.md', title: '# Kerf: 3D models', when: MODELLED },
+];
+/** The extra rule files a prompt calls for. */
+export const extras = (prompt) => EXTRA.filter(({ when }) => when.test(prompt));
 
-/** Whether the page rules are still in the context, that is, came after the last compaction. */
-export function hasPages(lines) {
+/** Whether these rules are still in the context, that is, came after the last compaction. */
+export function hasRules(lines, title) {
   const since = lines.findLastIndex((line) => line.includes('"subtype":"compact_boundary"'));
-  return lines.slice(since + 1).some((line) => line.includes('# Kerf: pages'));
+  return lines.slice(since + 1).some((line) => line.includes(title));
 }
+
+/** Blender's installers do not put it on PATH, so its place is named along with the model rules. */
+export function blender(roots = [process.env.ProgramFiles, '/Applications/Blender.app']) {
+  const [windows, mac] = roots;
+  const folder = join(windows ?? '', 'Blender Foundation');
+  let versions = [];
+  try { versions = readdirSync(folder).sort((a, b) => b.localeCompare(a, 'en', { numeric: true })); } catch { /* not installed there */ }
+  const path = [...versions.map((name) => join(folder, name, 'blender.exe')), join(mac, 'Contents/MacOS/Blender')].find((file) => existsSync(file));
+  return path ? `Blender: "${path.replaceAll('\\', '/')}", run scripts with -b --factory-startup -P <file>. It brings its own Python with numpy.` : 'Blender is not in its usual folder.';
+}
+const extraRules = ({ file }) => rules(file) + (file === 'MODELS.md' ? `\n${blender()}\n` : '');
 
 function main(event) {
   const emit = (additionalContext) =>
     console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext } }));
   const input = JSON.parse(readFileSync(0, 'utf8'));
   if (event === 'SessionStart' || event === 'SubagentStart') {
-    // Compaction drops the page rules in the middle of the work, so they come back with the core.
-    const again = input.source === 'compact' && lastLines(input.transcript_path).some((line) => line.includes('# Kerf: pages'));
-    return emit(`${rules('AGENTS.md')}\n${programs()}\n${again ? `\n${rules('PAGES.md')}` : ''}`);
+    // Compaction drops the extra rules in the middle of the work, so they come back with the core.
+    const lines = input.source === 'compact' ? lastLines(input.transcript_path) : [];
+    const again = EXTRA.filter(({ title }) => lines.some((line) => line.includes(title)));
+    return emit([`${rules('AGENTS.md')}\n${programs()}\n`, ...again.map(extraRules)].join('\n'));
   }
   if (event === 'UserPromptSubmit') {
-    if (!looksVisual(input.prompt)) return;
+    const wanted = extras(input.prompt);
+    if (!wanted.length) return;
     let lines = [];
     try { lines = lastLines(input.transcript_path); } catch { /* the first prompt comes before the transcript */ }
-    if (!hasPages(lines)) emit(rules('PAGES.md'));
+    const missing = wanted.filter(({ title }) => !hasRules(lines, title));
+    if (missing.length) emit(missing.map(extraRules).join('\n'));
     return;
   }
 

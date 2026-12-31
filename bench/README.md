@@ -1,6 +1,45 @@
 # Benchmark
 
-These numbers are for Kerf 0.2, which loaded all rules in every session. 0.3 is not measured yet.
+Two rounds: [3D models](#3d-models-kerf-03) with Kerf 0.3, and [code, pages and apps](#code-pages-and-apps-kerf-02) with Kerf 0.2. Kerf 0.3 is not measured on the second group.
+
+## 3D models, Kerf 0.3
+
+18 headless Claude Code sessions on 2026-12-31 with `claude-opus-5-6`: the rules of Kerf 0.3.0-beta.7 against Ponytail 5.4.0, three models, three runs each. Shell access was on and Blender 5.2 was installed.
+
+| | Ponytail | Kerf |
+|---|--:|--:|
+| Sessions that passed every check | 9/9 | 9/9 |
+| Blind judge, 18 votes | 3 | **15** |
+| Total cost, list price | **$5.96** | $7.16 |
+| Time the model worked | **19.8 min** | 26.4 min |
+| Models with UVs on every part | 4/9 | **9/9** |
+| Models with textures | 3/9 | **9/9** |
+
+| task | arm | cost $ | model seconds | triangles | judge |
+|---|---|--:|--:|--:|--:|
+| knight-model | ponytail | 0.546 | 101 | 81,172 | 0 |
+| knight-model | kerf | 0.716 | 157 | 48,912 | 6 |
+| chest-model | ponytail | 0.903 | 182 | 63,401 | 2 |
+| chest-model | kerf | 0.840 | 191 | 36,692 | 4 |
+| lamp-model | ponytail | 0.586 | 115 | 56,000 | 1 |
+| lamp-model | kerf | 0.838 | 186 | 49,848 | 5 |
+
+Cost, seconds and triangles are medians of three runs.
+
+What to know before trusting these numbers:
+
+- Kerf asks for UVs, textures and a limit of 50,000 triangles, Ponytail does not. So those rows show that the rules are followed, not that a model is better.
+- The rules were written after looking at one knight from an earlier run. The chest and the lamp were added before the first run and never used for tuning.
+- Kerf costs more because it writes more: textures, UVs and a build script that it leaves next to the model. No Ponytail session left its script.
+- Ponytail's second chest was run twice. The first attempt hit the 15 minute limit of the benchmark while it computed large textures and three other sessions used the same computer. The repeat ran alone, passed, and is the one that counts.
+- Whole sessions took 53.7 minutes with Ponytail and 44.5 with Kerf. That includes Blender, with up to four sessions on one computer, so it says little.
+- After the runs the model check got one fix: it now says "texture" for roughness and metallic values that come from a texture. The rules are the ones that were measured.
+- The checks only ask whether the file is usable. The judge is an AI model and sees six sides of each model. Every pair was shown twice with the order swapped.
+- Three runs per task are few.
+
+## Code, pages and apps, Kerf 0.2
+
+Kerf 0.2 loaded all rules in every session.
 
 105 headless Claude Code sessions on 2026-12-30: Kerf 0.2 against Ponytail 5.4.0 on 13 tasks, three runs each, and no plugin on nine of them. Shell access was on.
 
@@ -82,6 +121,7 @@ What to know before trusting these numbers:
 node --test
 PONYTAIL_DIR=../ponytail node bench/run.mjs --out ../runs
 PONYTAIL_DIR=../ponytail node bench/run.mjs --out ../runs --rescore
+PONYTAIL_DIR=../ponytail node bench/run.mjs --out ../runs-3d --arms ponytail,kerf --tasks knight-model,chest-model,lamp-model
 node bench/judge.mjs ../runs pricing-page
 node bench/report.mjs ../runs
 ```

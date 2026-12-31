@@ -1,17 +1,17 @@
-// Renders a .glb from six sides with the same light and ground for every arm, and measures it.
-// node bench/model.mjs <file.glb> <out.png> prints the measurements. three.js comes from a CDN, so this needs a network.
+// Renders a .glb from six sides with the same light and ground, and measures it. For look.mjs and the benchmark.
+// three.js comes from a CDN, so this needs a network. The model itself stays on this computer.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { openChrome } from '../bin/chrome.mjs';
+import { openChrome } from './chrome.mjs';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0';
 const SIDES = [[0, 8], [45, 14], [90, 8], [180, 8], [225, 14], [30, 48]]; // degrees around and above
 
 const viewer = (glb) => `<!doctype html><body style="margin:0;background:#d9d9d9">
 <script type="importmap">{"imports":{"three":"${CDN}/build/three.module.js","three/addons/":"${CDN}/examples/jsm/"}}</script>
-<script type="module">
+<script type="module" onerror="window.info = { error: 'three.js did not load from cdn.jsdelivr.net, the check needs a network' }">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -19,16 +19,39 @@ const SIZE = 640;
 try {
   const bytes = Uint8Array.from(atob('${glb}'), (c) => c.charCodeAt(0));
   const { scene: model } = await new GLTFLoader().parseAsync(bytes.buffer, '');
-  const info = { triangles: 0, meshes: 0, normals: true, materials: new Set(), textures: new Set() };
+  const info = { triangles: 0, meshes: 0, normals: true, noUvs: [], open: [], materials: new Set(), textures: new Set() };
+  // Edges that belong to one triangle only. Corners at the same place count as one, because UV seams and hard edges split them.
+  const openEdges = ({ index, attributes: { position } }, step) => {
+    const places = new Map(), edges = new Map();
+    const corner = (i) => {
+      const at = index ? index.getX(i) : i;
+      const key = [position.getX(at), position.getY(at), position.getZ(at)].map((value) => Math.round(value / step)).join();
+      if (!places.has(key)) places.set(key, places.size);
+      return places.get(key);
+    };
+    for (let i = 0; i < (index ?? position).count; i += 3) {
+      const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)];
+      if (a === b || b === c || a === c) continue;
+      for (const [from, to] of [[a, b], [b, c], [c, a]]) {
+        const key = Math.min(from, to) * 2 ** 26 + Math.max(from, to);
+        edges.set(key, (edges.get(key) ?? 0) + 1);
+      }
+    }
+    return [...edges.values()].filter((count) => count === 1).length;
+  };
   model.traverse((node) => {
     if (!node.isMesh) return;
     const { index, attributes } = node.geometry;
     info.meshes++;
     info.triangles += (index ?? attributes.position).count / 3;
     if (!attributes.normal) info.normals = false;
+    if (!attributes.uv) info.noUvs.push(node.name);
+    node.geometry.computeBoundingSphere();
+    const open = openEdges(node.geometry, node.geometry.boundingSphere.radius * 1e-5);
+    if (open) info.open.push([node.name, open]);
     node.castShadow = node.receiveShadow = true;
     for (const material of [node.material].flat()) {
-      info.materials.add(material.uuid);
+      info.materials.add(material);
       for (const value of Object.values(material)) if (value?.isTexture) info.textures.add(value.uuid);
     }
   });
@@ -72,11 +95,13 @@ try {
     await image.decode();
     document.body.append(image);
   }
-  window.info = { ...info, materials: info.materials.size, textures: info.textures.size, size: size.toArray() };
+  window.info = { ...info, textures: info.textures.size, size: size.toArray(), ground: box.min.y, materials: info.materials.size,
+    looks: [...info.materials].map((material) => ({ name: material.name, color: material.map ? 'colour texture' : '#' + material.color?.getHexString(), roughness: material.roughnessMap ? 'texture' : material.roughness, metallic: material.metalnessMap ? 'texture' : material.metalness })) };
 } catch (error) { window.info = { error: String(error.message ?? error) }; }
 </script>`;
 
-export async function renderModel(file, png) {
+/** Without a picture path it only measures. */
+export async function renderModel(file, picture) {
   const temp = mkdtempSync(join(tmpdir(), 'kerf-model-'));
   const chrome = await openChrome();
   try {
@@ -87,7 +112,7 @@ export async function renderModel(file, png) {
       const end = Date.now() + 60000;
       (function poll() { window.info || Date.now() > end ? done(window.info ?? { error: 'no result after 60 s' }) : setTimeout(poll, 100); })();
     })`);
-    if (!info.error) await chrome.save(png, true);
+    if (!info.error && picture) await chrome.save(picture, true);
     return info;
   } finally {
     await chrome.close();
@@ -95,4 +120,15 @@ export async function renderModel(file, png) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) console.log(await renderModel(process.argv[2], process.argv[3]));
+/** The measurements as short lines for look.mjs. */
+export function describe({ triangles, meshes, normals, noUvs, open, textures, looks, size, ground }) {
+  const short = (value) => (typeof value === 'number' ? Number(value.toPrecision(3)) : value);
+  const some = (list) => list.slice(0, 5).join(', ') + (list.length > 5 ? ` and ${list.length - 5} more` : '');
+  return [
+    `${triangles.toLocaleString('en')} triangles, ${meshes} meshes, ${textures} textures, ${size.map(short).join(' x ')} m (width x height x depth), lowest point at ${short(ground)} m`,
+    `materials as they appear: ${some(looks.map(({ name, color, roughness, metallic }) => `${name || 'unnamed'} ${color} roughness ${short(roughness ?? 1)} metallic ${short(metallic ?? 0)}`))}`,
+    !normals && 'no normals on some meshes',
+    noUvs.length && `no UVs: ${some(noUvs)}`,
+    open.length && `open edges, fine for flat sheets and holes elsewhere: ${some(open.map(([name, count]) => `${name} ${count}`))}`,
+  ].filter(Boolean);
+}
